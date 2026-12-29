@@ -8,7 +8,7 @@ O cadastro permite dois clientes com o mesmo nome. Como a lista de nomes deve tr
 - B. Sem repetição: cada nome aparece uma única vez
 - X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Dono do produto] Ordem dos nomes
 
@@ -19,7 +19,7 @@ Em que ordem os nomes devem vir? A resposta define o que os testes conferem. A l
 - C. Sem ordem garantida: quem usa a lista não pode depender da ordem
 - X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Desenvolvedor] Formato da resposta
 
@@ -30,4 +30,17 @@ Qual deve ser o formato da resposta de `GET /clientes/nomes`? Mudar o formato de
 - C. Lista de objetos só com o nome: `[{"nome": "Ana Fictícia"}, {"nome": "Bruno Fictício"}]`; com o cadastro vazio, `[]`
 - X. Other (please specify)
 
-[Answer]:
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+- Nomes repetidos: um item por cliente; se dois clientes têm o mesmo nome, ele aparece duas vezes
+- Ordem: a de criação dos clientes, a mesma da listagem completa
+- Formato: `GET /clientes/nomes` devolve uma lista direta de textos, como `["Ana Fictícia", "Bruno Fictício"]`; com o cadastro vazio, `[]`
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
