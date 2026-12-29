@@ -8,7 +8,8 @@ O que identifica o domínio de um cliente na contagem? A definição que estava 
 - B. Só o domínio principal: `vendas.example.com` é somado a `example.com`
 - X. Other (please specify)
 
-[Answer]:
+[Answer]: A. tudo o que vem depois do @ (2026-12-29T19:17:04Z)
+**Mode:** chat
 
 ## Q2. [Dono do produto] Maiúsculas e minúsculas no domínio
 
@@ -18,4 +19,17 @@ O que identifica o domínio de um cliente na contagem? A definição que estava 
 - B. Não, cada forma escrita é contada em separado
 - X. Other (please specify)
 
-[Answer]:
+[Answer]: A. sim, é o mesmo domínio, mostrado em minúsculas (2026-12-29T19:17:04Z)
+**Mode:** chat
+
+## Consolidated Summary Confirmation
+
+- Domínio é tudo o que vem depois do `@`: `example.com` e `vendas.example.com` são contados em separado.
+- `Example.com` e `example.com` são o mesmo domínio, e a resposta o mostra em minúsculas.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
