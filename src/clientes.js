@@ -1,0 +1,86 @@
+// Uma parte, um único "@" e um domínio com ponto, sem espaços.
+const FORMATO_EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+export class ErroCliente extends Error {
+  /** @param {'invalido' | 'inexistente' | 'duplicado'} tipo */
+  constructor(tipo, mensagem) {
+    super(mensagem);
+    this.name = 'ErroCliente';
+    this.tipo = tipo;
+  }
+}
+
+function validarDados(dados) {
+  if (dados === null || typeof dados !== 'object' || Array.isArray(dados)) {
+    throw new ErroCliente('invalido', 'Os dados do cliente devem ser um objeto JSON.');
+  }
+
+  const nome = typeof dados.nome === 'string' ? dados.nome.trim() : '';
+  if (nome === '') {
+    throw new ErroCliente('invalido', 'O campo "nome" é obrigatório e deve ser um texto não vazio.');
+  }
+
+  const email = typeof dados.email === 'string' ? dados.email.trim() : '';
+  if (!FORMATO_EMAIL.test(email)) {
+    throw new ErroCliente('invalido', 'O campo "email" é obrigatório e deve ter o formato parte@dominio.algo.');
+  }
+
+  return { nome, email };
+}
+
+/** Cria um cadastro vazio e independente, mantido somente em memória. */
+export function criarCadastro() {
+  const clientes = new Map();
+  let proximoId = 1;
+
+  function obter(id) {
+    const cliente = clientes.get(id);
+    if (!cliente) {
+      throw new ErroCliente('inexistente', 'Cliente não encontrado.');
+    }
+    return cliente;
+  }
+
+  function exigirEmailLivre(email, idAtual) {
+    const procurado = email.toLowerCase();
+    for (const cliente of clientes.values()) {
+      if (cliente.id !== idAtual && cliente.email.toLowerCase() === procurado) {
+        throw new ErroCliente('duplicado', 'Já existe outro cliente com este email.');
+      }
+    }
+  }
+
+  // As operações devolvem cópias, para que ninguém altere o cadastro por fora.
+  return {
+    criar(dados) {
+      const { nome, email } = validarDados(dados);
+      exigirEmailLivre(email);
+      const cliente = { id: proximoId, nome, email };
+      proximoId += 1;
+      clientes.set(cliente.id, cliente);
+      return { ...cliente };
+    },
+
+    listar() {
+      return Array.from(clientes.values(), (cliente) => ({ ...cliente }));
+    },
+
+    buscar(id) {
+      return { ...obter(id) };
+    },
+
+    atualizar(id, dados) {
+      obter(id);
+      const { nome, email } = validarDados(dados);
+      exigirEmailLivre(email, id);
+      const cliente = { id, nome, email };
+      clientes.set(id, cliente);
+      return { ...cliente };
+    },
+
+    excluir(id) {
+      obter(id);
+      clientes.delete(id);
+    },
+  };
+}

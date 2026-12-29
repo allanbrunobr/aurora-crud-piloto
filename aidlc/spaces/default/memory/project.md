@@ -68,3 +68,4 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- Ler arquivos com Read, Glob e Grep (quando disponíveis) e usar comandos simples separados; evitar find -exec e comandos compostos. (learned 2026-12-29) <!-- cid:261229-crud-clientes:requirements-analysis:b58dbd8bb1ae54b8016471e4742d8e243bc86994f98a42612c4fdcc0fc6941b4 -->

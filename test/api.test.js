@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { test } from 'node:test';
+
+import { criarApi } from '../src/api.js';
+
+const ANA = { nome: 'Ana Fictícia', email: 'ana@example.com' };
+const BRUNO = { nome: 'Bruno Inventado', email: 'bruno@example.com' };
+
+/** Sobe uma API vazia em porta livre e devolve a função que faz os pedidos. */
+async function iniciarApi(t) {
+  const servidor = criarApi();
+  servidor.listen(0, '127.0.0.1');
+  await once(servidor, 'listening'); // rejeita se o servidor emitir "error"
+  t.after(() => {
+    servidor.close();
+    servidor.closeAllConnections();
+  });
+  const base = `http://127.0.0.1:${servidor.address().port}`;
+
+  // Um corpo em texto é enviado como está, para permitir JSON malformado.
+  return async function pedir(method, caminho, corpo) {
+    const resposta = await fetch(base + caminho, {
+      method,
+      headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: corpo === undefined || typeof corpo === 'string' ? corpo : JSON.stringify(corpo),
+    });
+    const texto = await resposta.text();
+    return {
+      status: resposta.status,
+      cabecalhos: resposta.headers,
+      texto,
+      corpo: texto === '' ? undefined : JSON.parse(texto),
+    };
+  };
+}
+
+function conferirErro(resposta, status) {
+  assert.equal(resposta.status, status);
+  assert.match(resposta.cabecalhos.get('content-type'), /^application\/json/);
+  assert.deepEqual(Object.keys(resposta.corpo), ['erro']);
+  assert.equal(typeof resposta.corpo.erro, 'string');
+  assert.notEqual(resposta.corpo.erro.trim(), '');
+}
+
+async function conferirLista(pedir, esperada) {
+  const resposta = await pedir('GET', '/clientes');
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(resposta.corpo, esperada);
+}
+
+test('criar com dados válidos responde 201 e ignora o id enviado', async (t) => {
+  const pedir = await iniciarApi(t);
+
+  const resposta = await pedir('POST', '/clientes', { ...ANA, id: 99 });
+
+  assert.equal(resposta.status, 201);
+  assert.deepEqual(resposta.corpo, { id: 1, ...ANA });
+  await conferirLista(pedir, [{ id: 1, ...ANA }]);
+});
+
+test('criar com dados inválidos responde 400 e não grava nada', async (t) => {
+  const pedir = await iniciarApi(t);
+
+  conferirErro(await pedir('POST', '/clientes', { nome: ANA.nome }), 400);
+  conferirErro(await pedir('POST', '/clientes', { ...ANA, nome: '   ' }), 400);
+  conferirErro(await pedir('POST', '/clientes', '{"nome": '), 400);
+
+  await conferirLista(pedir, []);
+});
+
+test('listar responde 200 com a lista vazia e depois com os dois clientes', async (t) => {
+  const pedir = await iniciarApi(t);
+  await conferirLista(pedir, []);
+
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', BRUNO);
+
+  await conferirLista(pedir, [{ id: 1, ...ANA }, { id: 2, ...BRUNO }]);
+});
+
+test('buscar cliente existente responde 200 com os dados dele', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', BRUNO);
+
+  const resposta = await pedir('GET', '/clientes/2');
+
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(resposta.corpo, { id: 2, ...BRUNO });
+});
+
+test('buscar cliente inexistente ou com id não numérico responde 404', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+
+  conferirErro(await pedir('GET', '/clientes/999'), 404);
+  conferirErro(await pedir('GET', '/clientes/abc'), 404);
+});
+
+test('atualizar com PUT completo troca os dois campos e mantém o id', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+
+  const resposta = await pedir('PUT', '/clientes/1', { ...BRUNO, id: 99 });
+
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(resposta.corpo, { id: 1, ...BRUNO });
+  await conferirLista(pedir, [{ id: 1, ...BRUNO }]);
+});
+
+test('atualizar só com o nome responde 400 e não muda o cliente', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+
+  conferirErro(await pedir('PUT', '/clientes/1', { nome: 'Ana Alterada' }), 400);
+
+  await conferirLista(pedir, [{ id: 1, ...ANA }]);
+});
+
+test('atualizar cliente inexistente responde 404 com dados válidos e inválidos', async (t) => {
+  const pedir = await iniciarApi(t);
+
+  conferirErro(await pedir('PUT', '/clientes/999', ANA), 404);
+  conferirErro(await pedir('PUT', '/clientes/999', { nome: ANA.nome }), 404);
+  conferirErro(await pedir('PUT', '/clientes/999', '{"nome": '), 404);
+
+  await conferirLista(pedir, []);
+});
+
+test('excluir cliente existente responde 204 sem corpo e depois 404', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', BRUNO);
+
+  const resposta = await pedir('DELETE', '/clientes/1');
+
+  assert.equal(resposta.status, 204);
+  assert.equal(resposta.texto, '');
+  conferirErro(await pedir('GET', '/clientes/1'), 404);
+  await conferirLista(pedir, [{ id: 2, ...BRUNO }]);
+});
+
+test('excluir cliente inexistente responde 404 e mantém os demais', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+
+  conferirErro(await pedir('DELETE', '/clientes/999'), 404);
+
+  await conferirLista(pedir, [{ id: 1, ...ANA }]);
+});
+
+test('email repetido responde 409 ao criar e ao atualizar, sem gravar nada', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', BRUNO);
+  const repetido = { nome: 'Carla Imaginária', email: 'ANA@example.com' };
+
+  conferirErro(await pedir('POST', '/clientes', repetido), 409);
+  conferirErro(await pedir('PUT', '/clientes/2', repetido), 409);
+
+  await conferirLista(pedir, [{ id: 1, ...ANA }, { id: 2, ...BRUNO }]);
+});
+
+test('caminho desconhecido responde 404 e método não suportado responde 405', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+
+  conferirErro(await pedir('GET', '/desconhecido'), 404);
+
+  const resposta = await pedir('PATCH', '/clientes/1', { nome: 'Ana Alterada' });
+  conferirErro(resposta, 405);
+  assert.equal(resposta.cabecalhos.get('allow'), 'GET, PUT, DELETE');
+  await conferirLista(pedir, [{ id: 1, ...ANA }]);
+});
