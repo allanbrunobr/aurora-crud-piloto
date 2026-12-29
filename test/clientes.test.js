@@ -62,3 +62,31 @@ test('recusa email repetido com outra caixa ou espaços e aceita manter o própr
   assert.deepEqual(atualizado, { id: 1, nome: 'Ana Renomeada', email: 'Ana@example.com' });
   assert.deepEqual(cadastro.buscar(1), atualizado);
 });
+
+test('busca por email completo ignora caixa e espaços nas pontas e devolve cópia', () => {
+  const cadastro = criarCadastro();
+  const ana = cadastro.criar({ ...ANA, email: 'Ana.Ficticia@example.com' });
+  cadastro.criar(BRUNO);
+
+  for (const email of ['Ana.Ficticia@example.com', 'ANA.FICTICIA@EXAMPLE.COM', '  ana.ficticia@example.com  ']) {
+    assert.deepEqual(cadastro.buscarPorEmail(email), [ana]);
+  }
+  for (const email of ['ficticia@example.com', 'ninguem@example.com']) {
+    assert.deepEqual(cadastro.buscarPorEmail(email), []);
+  }
+
+  const resultado = cadastro.buscarPorEmail(ana.email);
+  resultado[0].nome = 'Nome Alterado';
+  resultado.pop();
+  assert.deepEqual(cadastro.buscarPorEmail(ana.email), [ana]);
+});
+
+test('busca por email recusa valor ausente, vazio ou fora do formato', () => {
+  const cadastro = criarCadastro();
+  cadastro.criar(ANA);
+
+  for (const email of [undefined, '', '   ', 'ana', 'ana@example', 'ana silva@example.com']) {
+    const descricao = `deveria recusar ${JSON.stringify(email)}`;
+    assert.throws(() => cadastro.buscarPorEmail(email), { tipo: 'invalido' }, descricao);
+  }
+});

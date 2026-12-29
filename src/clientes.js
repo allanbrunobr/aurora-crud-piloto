@@ -10,6 +10,14 @@ export class ErroCliente extends Error {
   }
 }
 
+function validarEmail(valor, mensagem) {
+  const email = typeof valor === 'string' ? valor.trim() : '';
+  if (!FORMATO_EMAIL.test(email)) {
+    throw new ErroCliente('invalido', mensagem);
+  }
+  return email;
+}
+
 function validarDados(dados) {
   if (dados === null || typeof dados !== 'object' || Array.isArray(dados)) {
     throw new ErroCliente('invalido', 'Os dados do cliente devem ser um objeto JSON.');
@@ -20,10 +28,10 @@ function validarDados(dados) {
     throw new ErroCliente('invalido', 'O campo "nome" é obrigatório e deve ser um texto não vazio.');
   }
 
-  const email = typeof dados.email === 'string' ? dados.email.trim() : '';
-  if (!FORMATO_EMAIL.test(email)) {
-    throw new ErroCliente('invalido', 'O campo "email" é obrigatório e deve ter o formato parte@dominio.algo.');
-  }
+  const email = validarEmail(
+    dados.email,
+    'O campo "email" é obrigatório e deve ter o formato parte@dominio.algo.',
+  );
 
   return { nome, email };
 }
@@ -41,12 +49,19 @@ export function criarCadastro() {
     return cliente;
   }
 
-  function exigirEmailLivre(email, idAtual) {
+  // No máximo um cliente tem cada email, porque o cadastro recusa repetidos.
+  function encontrarPorEmail(email) {
     const procurado = email.toLowerCase();
     for (const cliente of clientes.values()) {
-      if (cliente.id !== idAtual && cliente.email.toLowerCase() === procurado) {
-        throw new ErroCliente('duplicado', 'Já existe outro cliente com este email.');
-      }
+      if (cliente.email.toLowerCase() === procurado) return cliente;
+    }
+    return undefined;
+  }
+
+  function exigirEmailLivre(email, idAtual) {
+    const cliente = encontrarPorEmail(email);
+    if (cliente && cliente.id !== idAtual) {
+      throw new ErroCliente('duplicado', 'Já existe outro cliente com este email.');
     }
   }
 
@@ -67,6 +82,16 @@ export function criarCadastro() {
 
     buscar(id) {
       return { ...obter(id) };
+    },
+
+    /** Devolve uma lista com o cliente que tem o email completo, ou vazia. */
+    buscarPorEmail(email) {
+      const procurado = validarEmail(
+        email,
+        'O parâmetro "email" deve ser um email completo, no formato parte@dominio.algo.',
+      );
+      const cliente = encontrarPorEmail(procurado);
+      return cliente ? [{ ...cliente }] : [];
     },
 
     atualizar(id, dados) {

@@ -173,3 +173,76 @@ test('caminho desconhecido responde 404 e método não suportado responde 405', 
   assert.equal(resposta.cabecalhos.get('allow'), 'GET, PUT, DELETE');
   await conferirLista(pedir, [{ id: 1, ...ANA }]);
 });
+
+const ANA_FICTICIA = { id: 1, nome: 'Ana Fictícia', email: 'Ana.Ficticia@example.com' };
+const BIA_TESTE = { id: 2, nome: 'Bia Inventada', email: 'bia+teste@example.com' };
+
+/** Sobe uma API com os dois clientes dos critérios de aceite da busca. */
+async function iniciarApiComClientes(t) {
+  const pedir = await iniciarApi(t);
+  for (const { nome, email } of [ANA_FICTICIA, BIA_TESTE]) {
+    await pedir('POST', '/clientes', { nome, email });
+  }
+  return pedir;
+}
+
+// Os endereços são escritos já codificados: uma função de codificação
+// esconderia o caso do "+" que chega sem codificar.
+async function conferirBusca(pedir, consulta, esperada) {
+  const resposta = await pedir('GET', `/clientes${consulta}`);
+  assert.equal(resposta.status, 200, consulta);
+  assert.deepEqual(resposta.corpo, esperada, consulta);
+}
+
+test('buscar por email cadastrado responde 200 só com esse cliente', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirBusca(pedir, '?email=Ana.Ficticia@example.com', [ANA_FICTICIA]);
+});
+
+test('buscar por email ignora a caixa e exige o email completo', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirBusca(pedir, '?email=ANA.FICTICIA@EXAMPLE.COM', [ANA_FICTICIA]);
+  await conferirBusca(pedir, '?email=ana.ficticia@example.com', [ANA_FICTICIA]);
+  await conferirBusca(pedir, '?email=ficticia@example.com', []);
+});
+
+test('buscar por email desconhecido responde 200 com lista vazia', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirBusca(pedir, '?email=ninguem@example.com', []);
+});
+
+test('buscar por email remove espaços das pontas e só aceita "+" codificado', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirBusca(pedir, '?email=%20ana.ficticia@example.com%20', [ANA_FICTICIA]);
+  await conferirBusca(pedir, '?email=bia%2Bteste@example.com', [BIA_TESTE]);
+  conferirErro(await pedir('GET', '/clientes?email=bia+teste@example.com'), 400);
+});
+
+test('buscar por email vazio ou fora do formato responde 400', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  conferirErro(await pedir('GET', '/clientes?email='), 400);
+  conferirErro(await pedir('GET', '/clientes?email=%20'), 400);
+  conferirErro(await pedir('GET', '/clientes?email=ana'), 400);
+});
+
+test('buscar com o parâmetro email repetido responde 400', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  conferirErro(
+    await pedir('GET', '/clientes?email=ana.ficticia@example.com&email=ninguem@example.com'),
+    400,
+  );
+});
+
+test('listar sem o parâmetro email traz todos e ignora outros parâmetros', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirBusca(pedir, '', [ANA_FICTICIA, BIA_TESTE]);
+  await conferirBusca(pedir, '?nome=Ana', [ANA_FICTICIA, BIA_TESTE]);
+  await conferirBusca(pedir, '?nome=Ana&email=ninguem@example.com', []);
+});

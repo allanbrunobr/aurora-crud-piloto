@@ -44,9 +44,23 @@ async function lerJson(req) {
   }
 }
 
+function lerParametros(url) {
+  const inicio = url.indexOf('?');
+  return new URLSearchParams(inicio === -1 ? '' : url.slice(inicio));
+}
+
+function listarOuBuscar(cadastro, url) {
+  const emails = lerParametros(url).getAll('email');
+  if (emails.length === 0) return cadastro.listar();
+  if (emails.length > 1) {
+    throw new ErroHttp(400, 'O parâmetro "email" deve ser informado uma única vez.');
+  }
+  return cadastro.buscarPorEmail(emails[0]);
+}
+
 function rotasDaColecao(cadastro) {
   return {
-    GET: (req, res) => responder(res, 200, cadastro.listar()),
+    GET: (req, res) => responder(res, 200, listarOuBuscar(cadastro, req.url)),
     POST: async (req, res) => responder(res, 201, cadastro.criar(await lerJson(req))),
   };
 }
