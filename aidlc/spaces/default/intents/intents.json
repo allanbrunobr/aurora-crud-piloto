@@ -38,5 +38,13 @@
     "scope": "poc",
     "status": "complete",
     "request": "70ed1df3"
+  },
+  {
+    "uuid": "01a2c34c-4f35-7b73-99c3-85d157655f3c",
+    "slug": "nomes-clientes",
+    "dirName": "261229-nomes-clientes",
+    "scope": "poc",
+    "status": "in-flight",
+    "request": "908db841"
   }
 ]
