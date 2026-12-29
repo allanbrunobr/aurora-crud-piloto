@@ -1,0 +1,1 @@
+"Nova intent: verificar se um cliente existe. Adicionar GET /clientes/{id}/existe que devolve 200 com {\"existe\": true} ou {\"existe\": false}. Escopo mínimo, só dados fictícios. Responda em português e trabalhe só nesta pasta. Faça somente a primeira etapa e pare aguardando minha aprovação."

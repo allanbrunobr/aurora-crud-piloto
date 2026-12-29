@@ -22,5 +22,13 @@
     "scope": "poc",
     "status": "complete",
     "request": "794f29dc"
+  },
+  {
+    "uuid": "01a2c299-2bae-7a35-a8ca-65714fe8e76f",
+    "slug": "cliente-existe",
+    "dirName": "261229-cliente-existe",
+    "scope": "poc",
+    "status": "in-flight",
+    "request": "4073c7be"
   }
 ]
