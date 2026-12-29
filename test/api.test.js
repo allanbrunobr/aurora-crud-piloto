@@ -387,3 +387,48 @@ test('contagem por domínio recusa outros métodos com 405 e não altera os clie
 
   await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
 });
+
+async function conferirNomes(pedir, esperados) {
+  const resposta = await pedir('GET', '/clientes/nomes');
+  assert.equal(resposta.status, 200);
+  assert.match(resposta.cabecalhos.get('content-type'), /^application\/json/);
+  assert.deepEqual(resposta.corpo, esperados);
+}
+
+test('nomes responde 200 só com os nomes, na ordem de criação', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', BRUNO);
+  await pedir('POST', '/clientes', ANA);
+
+  await conferirNomes(pedir, [BRUNO.nome, ANA.nome]);
+});
+
+test('nomes começa com a lista vazia e acompanha as mudanças do cadastro', async (t) => {
+  const pedir = await iniciarApi(t);
+  await conferirNomes(pedir, []);
+
+  await pedir('POST', '/clientes', ANA);
+  await conferirNomes(pedir, [ANA.nome]);
+  await pedir('POST', '/clientes', BRUNO);
+  await conferirNomes(pedir, [ANA.nome, BRUNO.nome]);
+
+  const atualizacao = await pedir('PUT', '/clientes/1', { ...ANA, nome: 'Zoe Fictícia' });
+  assert.equal(atualizacao.status, 200);
+  await conferirNomes(pedir, ['Zoe Fictícia', BRUNO.nome]);
+
+  const exclusao = await pedir('DELETE', '/clientes/1');
+  assert.equal(exclusao.status, 204);
+  await conferirNomes(pedir, [BRUNO.nome]);
+});
+
+test('nomes recusa outros métodos com 405 e não altera os clientes', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  for (const metodo of ['POST', 'PUT', 'DELETE']) {
+    const resposta = await pedir(metodo, '/clientes/nomes', metodo === 'DELETE' ? undefined : BRUNO);
+    conferirErro(resposta, 405);
+    assert.equal(resposta.cabecalhos.get('allow'), 'GET', metodo);
+  }
+
+  await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
+});

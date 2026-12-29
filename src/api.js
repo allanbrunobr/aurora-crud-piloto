@@ -77,6 +77,12 @@ function rotasDaContagemPorDominio(cadastro) {
   };
 }
 
+function rotasDosNomes(cadastro) {
+  return {
+    GET: (req, res) => responder(res, 200, cadastro.listarNomes()),
+  };
+}
+
 function rotasDaExistencia(cadastro, id) {
   return {
     GET: (req, res) => responder(res, 200, { existe: cadastro.existe(id) }),
@@ -103,6 +109,7 @@ function encontrarRotas(cadastro, caminho) {
   // Os caminhos fixos vêm antes do padrão por id, que os trataria como ids inválidos.
   if (caminho === '/clientes/total') return rotasDoTotal(cadastro);
   if (caminho === '/clientes/contagem-por-dominio') return rotasDaContagemPorDominio(cadastro);
+  if (caminho === '/clientes/nomes') return rotasDosNomes(cadastro);
 
   const [, textoId, finalExiste] = caminho.match(/^\/clientes\/([^/]+)(\/existe)?$/) ?? [];
   if (textoId === undefined) {

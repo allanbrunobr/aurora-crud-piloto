@@ -1,0 +1,61 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR1.5",
+    "FR1.6",
+    "FR2.1",
+    "NFR1",
+    "NFR2"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "src/api.js"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "src/clientes.js"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "src/clientes.js"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "src/clientes.js"
+    },
+    {
+      "id": "FR1.5",
+      "status": "OK",
+      "target": "src/clientes.js"
+    },
+    {
+      "id": "FR1.6",
+      "status": "OK",
+      "target": "src/api.js"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "README.md"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "test/clientes.test.js"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "test/api.test.js"
+    }
+  ]
+}

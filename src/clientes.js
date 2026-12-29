@@ -80,6 +80,11 @@ export function criarCadastro() {
       return Array.from(clientes.values(), (cliente) => ({ ...cliente }));
     },
 
+    /** Devolve o nome de cada cliente, na ordem de criação e com os repetidos. */
+    listarNomes() {
+      return Array.from(clientes.values(), ({ nome }) => nome);
+    },
+
     contar() {
       return clientes.size;
     },

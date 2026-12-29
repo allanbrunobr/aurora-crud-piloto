@@ -160,3 +160,28 @@ test('contagem por domínio ignora a caixa e não muda o email guardado', () => 
   assert.equal(ana.email, 'Ana@Example.com');
   assert.deepEqual(cadastro.buscar(1), ana);
 });
+
+test('nomes começam vazios, acompanham o cadastro e mantêm a posição ao atualizar', () => {
+  const cadastro = criarCadastro();
+  assert.deepEqual(cadastro.listarNomes(), []);
+
+  cadastro.criar(ANA);
+  assert.deepEqual(cadastro.listarNomes(), [ANA.nome]);
+  cadastro.criar(BRUNO);
+  assert.deepEqual(cadastro.listarNomes(), [ANA.nome, BRUNO.nome]);
+
+  cadastro.atualizar(1, { ...ANA, nome: 'Zoe Fictícia' });
+  assert.deepEqual(cadastro.listarNomes(), ['Zoe Fictícia', BRUNO.nome]);
+
+  cadastro.excluir(1);
+  assert.deepEqual(cadastro.listarNomes(), [BRUNO.nome]);
+});
+
+test('nomes repetidos saem um por cliente, na ordem de criação e não na alfabética', () => {
+  const cadastro = criarCadastro();
+  cadastro.criar(BRUNO);
+  cadastro.criar(ANA);
+  cadastro.criar({ ...BRUNO, email: 'outro.bruno@example.com' });
+
+  assert.deepEqual(cadastro.listarNomes(), [BRUNO.nome, ANA.nome, BRUNO.nome]);
+});
