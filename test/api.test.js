@@ -296,3 +296,46 @@ test('total recusa outros métodos com 405 e não altera os clientes', async (t)
 
   await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
 });
+
+async function conferirExistencia(pedir, id, esperado, consulta = '') {
+  const caminho = `/clientes/${id}/existe${consulta}`;
+  const resposta = await pedir('GET', caminho);
+  assert.equal(resposta.status, 200, caminho);
+  assert.match(resposta.cabecalhos.get('content-type'), /^application\/json/);
+  assert.equal(resposta.texto, `{"existe":${esperado}}`, caminho);
+}
+
+test('existe responde true para cliente cadastrado e false para os demais', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+  await conferirExistencia(pedir, 1, true);
+  await conferirExistencia(pedir, 999, false);
+
+  const exclusao = await pedir('DELETE', '/clientes/1');
+  assert.equal(exclusao.status, 204);
+  await conferirExistencia(pedir, 1, false);
+});
+
+test('existe com id que não é inteiro positivo responde 200 com false', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirExistencia(pedir, 'abc', false);
+  await conferirExistencia(pedir, 0, false);
+});
+
+test('existe ignora parâmetros, inclusive email', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  await conferirExistencia(pedir, 1, true, '?email=ninguem@example.com');
+});
+
+test('existe recusa outros métodos com 405 e não altera os clientes', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  for (const metodo of ['POST', 'PUT', 'DELETE']) {
+    const resposta = await pedir(metodo, '/clientes/1/existe', metodo === 'DELETE' ? undefined : BRUNO);
+    conferirErro(resposta, 405);
+    assert.equal(resposta.cabecalhos.get('allow'), 'GET', metodo);
+  }
+
+  await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
+});

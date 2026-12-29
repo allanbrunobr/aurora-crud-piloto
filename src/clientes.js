@@ -84,6 +84,10 @@ export function criarCadastro() {
       return clientes.size;
     },
 
+    existe(id) {
+      return clientes.has(id);
+    },
+
     buscar(id) {
       return { ...obter(id) };
     },

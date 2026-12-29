@@ -71,6 +71,12 @@ function rotasDoTotal(cadastro) {
   };
 }
 
+function rotasDaExistencia(cadastro, id) {
+  return {
+    GET: (req, res) => responder(res, 200, { existe: cadastro.existe(id) }),
+  };
+}
+
 function rotasDoCliente(cadastro, id) {
   return {
     GET: (req, res) => responder(res, 200, cadastro.buscar(id)),
@@ -91,12 +97,13 @@ function encontrarRotas(cadastro, caminho) {
   // Vem antes do padrão por id, que trataria "total" como um id inválido.
   if (caminho === '/clientes/total') return rotasDoTotal(cadastro);
 
-  const [, textoId] = caminho.match(/^\/clientes\/([^/]+)$/) ?? [];
+  const [, textoId, finalExiste] = caminho.match(/^\/clientes\/([^/]+)(\/existe)?$/) ?? [];
   if (textoId === undefined) {
     throw new ErroHttp(404, 'Caminho não encontrado.');
   }
   // Um id que não é inteiro positivo vira NaN, que nenhum cliente possui.
-  return rotasDoCliente(cadastro, /^[1-9]\d*$/.test(textoId) ? Number(textoId) : NaN);
+  const id = /^[1-9]\d*$/.test(textoId) ? Number(textoId) : NaN;
+  return finalExiste ? rotasDaExistencia(cadastro, id) : rotasDoCliente(cadastro, id);
 }
 
 async function atender(cadastro, req, res) {

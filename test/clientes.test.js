@@ -109,3 +109,17 @@ test('contar acompanha criação e exclusão e não muda ao atualizar ou recusar
   cadastro.excluir(1);
   assert.equal(cadastro.contar(), 1);
 });
+
+test('existe só é verdadeiro para o id de um cliente que continua cadastrado', () => {
+  const cadastro = criarCadastro();
+  cadastro.criar(ANA);
+  cadastro.criar(BRUNO);
+
+  assert.equal(cadastro.existe(1), true);
+  assert.equal(cadastro.existe(999), false);
+  assert.equal(cadastro.existe(NaN), false);
+
+  cadastro.excluir(1);
+  assert.equal(cadastro.existe(1), false);
+  assert.equal(cadastro.existe(2), true);
+});
