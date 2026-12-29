@@ -84,6 +84,16 @@ export function criarCadastro() {
       return clientes.size;
     },
 
+    /** Devolve a quantidade de clientes de cada domínio de email, em minúsculas. */
+    contarPorDominio() {
+      const contagem = {};
+      for (const { email } of clientes.values()) {
+        const dominio = email.split('@')[1].toLowerCase();
+        contagem[dominio] = (contagem[dominio] ?? 0) + 1;
+      }
+      return contagem;
+    },
+
     existe(id) {
       return clientes.has(id);
     },

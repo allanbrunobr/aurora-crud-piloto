@@ -123,3 +123,40 @@ test('existe só é verdadeiro para o id de um cliente que continua cadastrado',
   assert.equal(cadastro.existe(1), false);
   assert.equal(cadastro.existe(2), true);
 });
+
+test('contagem por domínio começa vazia e acompanha criar, atualizar e excluir', () => {
+  const cadastro = criarCadastro();
+  assert.deepEqual(cadastro.contarPorDominio(), {});
+
+  cadastro.criar(ANA);
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.com': 1 });
+  cadastro.criar(BRUNO);
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.com': 2 });
+
+  cadastro.atualizar(1, { ...ANA, email: 'ana@example.org' });
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.com': 1, 'example.org': 1 });
+
+  // Um domínio sem clientes some, em vez de aparecer com zero.
+  cadastro.excluir(2);
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.org': 1 });
+  cadastro.excluir(1);
+  assert.deepEqual(cadastro.contarPorDominio(), {});
+});
+
+test('contagem por domínio separa o subdomínio do domínio principal', () => {
+  const cadastro = criarCadastro();
+  cadastro.criar(ANA);
+  cadastro.criar({ ...BRUNO, email: 'bruno@vendas.example.com' });
+
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.com': 1, 'vendas.example.com': 1 });
+});
+
+test('contagem por domínio ignora a caixa e não muda o email guardado', () => {
+  const cadastro = criarCadastro();
+  const ana = cadastro.criar({ ...ANA, email: 'Ana@Example.com' });
+  cadastro.criar(BRUNO);
+
+  assert.deepEqual(cadastro.contarPorDominio(), { 'example.com': 2 });
+  assert.equal(ana.email, 'Ana@Example.com');
+  assert.deepEqual(cadastro.buscar(1), ana);
+});

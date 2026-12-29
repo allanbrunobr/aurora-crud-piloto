@@ -71,6 +71,12 @@ function rotasDoTotal(cadastro) {
   };
 }
 
+function rotasDaContagemPorDominio(cadastro) {
+  return {
+    GET: (req, res) => responder(res, 200, cadastro.contarPorDominio()),
+  };
+}
+
 function rotasDaExistencia(cadastro, id) {
   return {
     GET: (req, res) => responder(res, 200, { existe: cadastro.existe(id) }),
@@ -94,8 +100,9 @@ function rotasDoCliente(cadastro, id) {
 
 function encontrarRotas(cadastro, caminho) {
   if (caminho === '/clientes') return rotasDaColecao(cadastro);
-  // Vem antes do padrão por id, que trataria "total" como um id inválido.
+  // Os caminhos fixos vêm antes do padrão por id, que os trataria como ids inválidos.
   if (caminho === '/clientes/total') return rotasDoTotal(cadastro);
+  if (caminho === '/clientes/contagem-por-dominio') return rotasDaContagemPorDominio(cadastro);
 
   const [, textoId, finalExiste] = caminho.match(/^\/clientes\/([^/]+)(\/existe)?$/) ?? [];
   if (textoId === undefined) {

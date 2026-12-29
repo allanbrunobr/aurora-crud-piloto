@@ -339,3 +339,51 @@ test('existe recusa outros métodos com 405 e não altera os clientes', async (t
 
   await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
 });
+
+// Compara objetos, e não o texto, porque a ordem dos domínios não é garantida.
+async function conferirContagemPorDominio(pedir, esperada) {
+  const resposta = await pedir('GET', '/clientes/contagem-por-dominio');
+  assert.equal(resposta.status, 200);
+  assert.match(resposta.cabecalhos.get('content-type'), /^application\/json/);
+  assert.deepEqual(resposta.corpo, esperada);
+}
+
+test('contagem por domínio responde 200 com a quantidade de cada domínio', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', { nome: 'Bia Inventada', email: 'bia@example.com' });
+  await pedir('POST', '/clientes', { nome: 'Caio Imaginário', email: 'caio@example.org' });
+
+  await conferirContagemPorDominio(pedir, { 'example.com': 2, 'example.org': 1 });
+});
+
+test('contagem por domínio começa vazia e acompanha as mudanças do cadastro', async (t) => {
+  const pedir = await iniciarApi(t);
+  await conferirContagemPorDominio(pedir, {});
+
+  await pedir('POST', '/clientes', ANA);
+  await conferirContagemPorDominio(pedir, { 'example.com': 1 });
+  await pedir('POST', '/clientes', BRUNO);
+  await conferirContagemPorDominio(pedir, { 'example.com': 2 });
+
+  const atualizacao = await pedir('PUT', '/clientes/1', { ...ANA, email: 'ana@example.org' });
+  assert.equal(atualizacao.status, 200);
+  await conferirContagemPorDominio(pedir, { 'example.com': 1, 'example.org': 1 });
+
+  const exclusao = await pedir('DELETE', '/clientes/2');
+  assert.equal(exclusao.status, 204);
+  await conferirContagemPorDominio(pedir, { 'example.org': 1 });
+});
+
+test('contagem por domínio recusa outros métodos com 405 e não altera os clientes', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  for (const metodo of ['POST', 'PUT', 'DELETE']) {
+    const corpo = metodo === 'DELETE' ? undefined : BRUNO;
+    const resposta = await pedir(metodo, '/clientes/contagem-por-dominio', corpo);
+    conferirErro(resposta, 405);
+    assert.equal(resposta.cabecalhos.get('allow'), 'GET', metodo);
+  }
+
+  await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
+});
