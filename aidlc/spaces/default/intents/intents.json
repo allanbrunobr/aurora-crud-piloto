@@ -30,5 +30,13 @@
     "scope": "poc",
     "status": "complete",
     "request": "4073c7be"
+  },
+  {
+    "uuid": "01a2c310-a112-77da-8548-4c6fd6fb3889",
+    "slug": "contagem-por-dominio",
+    "dirName": "261229-contagem-por-dominio",
+    "scope": "poc",
+    "status": "in-flight",
+    "request": "70ed1df3"
   }
 ]
