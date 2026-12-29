@@ -2,16 +2,16 @@
 
 ## Run Record
 
-- Date: 2026-12-29T16:28:30Z
-- Commit: 61729c0e2047d4175981ba5f6d38eb2c274bbf2c
+- Date: 2026-12-29T18:41:34Z
+- Commit: 585e3d8cc62abc69739f79dd80b5ad404e236779
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: cliente-existe
-fingerprint: b297319988fa1e7a0a6a42327a57a4ed3b4ae1c5
+intent: contagem-por-dominio
+fingerprint: a9cd6bd7796b91f2e9a1e86d346088b8941231ca
 analyzed:
   paths:
     - src/api.js

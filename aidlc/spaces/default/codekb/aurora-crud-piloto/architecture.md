@@ -35,10 +35,12 @@ Alternativa em texto: o ponto de entrada cria e inicia a API HTTP. O consumidor 
 |---|---|
 | `node:http` sem framework | Nenhuma dependência; rotas e erros são tratados no próprio código |
 | Caminhos fixos reconhecidos antes do padrão por id | `/clientes/total` não é confundido com um id |
+| Um só padrão reconhece `/clientes/{id}` e `/clientes/{id}/existe` | Qualquer outro texto no lugar do id é tratado como id inválido, não como caminho desconhecido |
 | Dados em um `Map` privado | Simples e isolado por instância; tudo se perde ao encerrar |
 | `criarApi` recebe o cadastro como parâmetro opcional | Permite fornecer outro cadastro |
 | Erros de domínio (`ErroCliente`) separados dos de HTTP (`ErroHttp`) | O domínio não depende de status HTTP |
-| Cliente inexistente sinalizado por exceção | `buscar`, `atualizar` e `excluir` compartilham a mesma checagem, `obter` |
+| Cliente inexistente sinalizado por exceção | `buscar`, `atualizar` e `excluir` compartilham a mesma checagem, `obter`; `existe` consulta o `Map` direto e não lança erro |
+| Contagem calculada no cadastro, a partir do `Map` | A API só monta a resposta de `/clientes/total` |
 | Escuta fixa em `127.0.0.1` | Compensa a falta de controle de acesso; expor a API em rede exigiria rever isso |
 
 ### Improvement Opportunities
@@ -91,3 +93,19 @@ sequenceDiagram
 ```
 
 Alternativa em texto: a API converte o id do caminho em número, ou em `NaN` quando ele não é um inteiro positivo, e chama `buscar`. Se o cliente existe, responde 200 com os dados. Se não existe ou o id é inválido, o cadastro lança `ErroCliente` do tipo `inexistente` e a API responde 404.
+
+### Consultar o total de clientes
+
+```mermaid
+sequenceDiagram
+    participant C as Consumidor
+    participant A as API HTTP
+    participant D as Cadastro de clientes
+    C->>A: GET /clientes/total
+    A->>A: Reconhece o caminho fixo antes do padrão por id
+    A->>D: contar()
+    D-->>A: Quantidade de clientes
+    A-->>C: 200 com o total
+```
+
+Alternativa em texto: a API reconhece `/clientes/total` antes de testar o padrão por id, chama `contar` e responde 200 com a quantidade de clientes.
