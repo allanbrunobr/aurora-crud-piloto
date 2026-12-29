@@ -65,6 +65,12 @@ function rotasDaColecao(cadastro) {
   };
 }
 
+function rotasDoTotal(cadastro) {
+  return {
+    GET: (req, res) => responder(res, 200, { total: cadastro.contar() }),
+  };
+}
+
 function rotasDoCliente(cadastro, id) {
   return {
     GET: (req, res) => responder(res, 200, cadastro.buscar(id)),
@@ -82,6 +88,8 @@ function rotasDoCliente(cadastro, id) {
 
 function encontrarRotas(cadastro, caminho) {
   if (caminho === '/clientes') return rotasDaColecao(cadastro);
+  // Vem antes do padrão por id, que trataria "total" como um id inválido.
+  if (caminho === '/clientes/total') return rotasDoTotal(cadastro);
 
   const [, textoId] = caminho.match(/^\/clientes\/([^/]+)$/) ?? [];
   if (textoId === undefined) {

@@ -80,6 +80,10 @@ export function criarCadastro() {
       return Array.from(clientes.values(), (cliente) => ({ ...cliente }));
     },
 
+    contar() {
+      return clientes.size;
+    },
+
     buscar(id) {
       return { ...obter(id) };
     },

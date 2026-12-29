@@ -1,53 +1,38 @@
-# Code Structure
+# Estrutura do código
 
-## Package Organization
-
-Um único pacote npm, sem workspaces, com módulos ES (`"type": "module"`).
+## Organização
 
 ```text
-package.json          manifesto e scripts
-README.md             descrição curta do projeto
-src/
-  index.js            ponto de entrada
-  api.js              transporte HTTP
-  clientes.js         regras e armazenamento em memória
-test/
-  api.test.js         testes por HTTP
-  clientes.test.js    testes diretos do cadastro
-  index.test.js       teste de inicialização do processo
+aurora-crud-piloto/
+├── package.json
+├── README.md
+├── src/
+│   ├── index.js      entrada e configuração
+│   ├── api.js        rotas e respostas HTTP
+│   └── clientes.js   regras e armazenamento
+└── test/
+    ├── index.test.js
+    ├── api.test.js
+    └── clientes.test.js
 ```
 
-## File Classification
+É um único pacote npm, com um arquivo de teste para cada módulo de `src/`. As responsabilidades estão em [component-inventory.md](component-inventory.md).
 
-| Arquivo | Categoria |
+## Padrões de código
+
+- ES Modules, com imports relativos que incluem a extensão `.js`.
+- Nomes, comentários e mensagens em português; funções e variáveis em camelCase e constantes em `MAIUSCULAS_COM_SUBLINHADO`.
+- Fábricas (`criarApi`, `criarCadastro`) em vez de classes; classes só para erros.
+- Cada grupo de rotas é um objeto que associa o método HTTP à função que o atende. O cabeçalho `Allow` das respostas 405 é montado a partir das chaves desse objeto.
+- O cadastro devolve cópias, para que o chamador não altere os dados guardados.
+- Falhas são lançadas como exceção e convertidas em resposta em um só lugar, `responderErro`.
+
+## Pontos ligados à intenção
+
+| Local | Papel hoje |
 |---|---|
-| `src/index.js` | Configuration |
-| `src/api.js` | Controller/Handler |
-| `src/clientes.js` | Service/UseCase e Repository/DAO |
-| `test/*.test.js` | Test |
-
-As responsabilidades estão em `component-inventory.md`.
-
-## Code Patterns
-
-- **Fábricas com estado em closure**: `criarCadastro` e `criarApi` devolvem objetos prontos, sem classes de serviço (`src/clientes.js:32`, `src/api.js:103`).
-- **Tabela de rotas por método**: cada caminho devolve um objeto `{ GET, POST, ... }`; o cabeçalho `Allow` do 405 sai das chaves desse objeto (`src/api.js:47-67`, `:82-86`).
-- **Erros tipados**: `ErroCliente` para o domínio e `ErroHttp` para o transporte, tratados em um só ponto (`src/api.js:90-100`).
-- **Validação centralizada**: `validarDados` atende criação e atualização (`src/clientes.js:13-29`).
-
-## Conventions
-
-- Identificadores, mensagens, comentários e nomes de teste em português.
-- Constantes em `UPPER_SNAKE_CASE`; funções em camelCase, em geral com verbo no infinitivo (exceções: `rotasDaColecao` e `rotasDoCliente`).
-- Módulos nativos importados com o prefixo `node:`.
-- Aspas simples, ponto e vírgula e recuo de dois espaços, sem ferramenta que imponha esse estilo.
-
-## E-mail Handling
-
-| Etapa | Onde | Comportamento |
-|---|---|---|
-| Validação | `src/clientes.js:2`, `:23-26` | Exige texto, aplica `trim()` e testa `FORMATO_EMAIL` |
-| Armazenamento | `src/clientes.js:58`, `:76` | Mantém a caixa original, sem espaços nas pontas |
-| Comparação | `src/clientes.js:44-51` | `toLowerCase()` dos dois lados, percorrendo todos os clientes |
-
-A comparação está em `exigirEmailLivre`, função interna ao cadastro. Ela lança erro quando encontra repetição e não devolve o cliente. O cadastro não expõe operação de consulta por e-mail.
+| `src/api.js:61-66`, `rotasDaColecao` | Métodos de `/clientes` |
+| `src/api.js:68-81`, `rotasDoCliente` | Métodos de `/clientes/{id}` |
+| `src/api.js:83-92`, `encontrarRotas` | Escolhe o grupo de rotas pelo caminho |
+| `src/clientes.js:41` | `Map` privado; seu tamanho é a quantidade de clientes |
+| `src/clientes.js:69-110` | Operações públicas do cadastro; nenhuma faz contagem |

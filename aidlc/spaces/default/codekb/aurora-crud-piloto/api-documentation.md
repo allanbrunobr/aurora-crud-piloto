@@ -1,66 +1,68 @@
-# API Documentation
+# Documentação das APIs
 
-## External API
+## API HTTP
 
-API HTTP com JSON em UTF-8, em `http://127.0.0.1:<PORT>`. Não há autenticação, limite de requisições nem versão no caminho.
+Endereço: `http://127.0.0.1:{PORT}`, com porta padrão 3000. Não há autenticação, limite de pedidos nem versão no caminho. As respostas com corpo usam `application/json; charset=utf-8`.
 
-| Método e caminho | Corpo do pedido | Sucesso | Erros previstos |
+| Método e caminho | Entrada | Sucesso | Erros previstos |
 |---|---|---|---|
-| `GET /clientes` | nenhum | 200, lista de clientes | nenhum específico |
-| `POST /clientes` | `{ nome, email }` | 201, cliente criado | 400, 409, 413 |
-| `GET /clientes/{id}` | nenhum | 200, cliente | 404 |
-| `PUT /clientes/{id}` | `{ nome, email }`, ambos obrigatórios | 200, cliente atualizado | 400, 404, 409, 413 |
-| `DELETE /clientes/{id}` | nenhum | 204, sem corpo | 404 |
+| `GET /clientes` | nenhuma | 200, lista de clientes | nenhum |
+| `GET /clientes?email=...` | e-mail completo, uma única vez | 200, lista com um cliente ou vazia | 400 |
+| `POST /clientes` | JSON com `nome` e `email` | 201, cliente criado | 400, 409, 413 |
+| `GET /clientes/{id}` | id no caminho | 200, cliente | 404 |
+| `PUT /clientes/{id}` | JSON com `nome` e `email` | 200, cliente atualizado | 400, 404, 409, 413 |
+| `DELETE /clientes/{id}` | id no caminho | 204, sem corpo | 404 |
 
-Origem: `src/api.js:47-78`.
+Formato do cliente: `{"id": 1, "nome": "Ana Fictícia", "email": "ana@example.com"}`.
 
-### Data Contract
+Detalhes do contrato:
 
-```json
-{ "id": 1, "nome": "Ana Fictícia", "email": "ana@example.com" }
-```
+- Em `GET /clientes`, parâmetros diferentes de `email` são ignorados.
+- Na busca, o `+` do e-mail precisa chegar codificado como `%2B`.
+- O `id` enviado no corpo é ignorado.
+- Em `PUT`, um cliente inexistente responde 404 mesmo com corpo inválido.
 
-- `id`: inteiro positivo definido pelo sistema; ignorado quando enviado.
-- `nome` e `email`: regras em `business-overview.md`.
+### Erros
 
-### Paths and Query Strings
+Formato: `{"erro": "mensagem"}`.
 
-- O caminho é o trecho de `req.url` antes de `?`; a query string é descartada (`src/api.js:81`).
-- Nenhuma operação lê parâmetros de consulta. `GET /clientes` com qualquer query string responde 200 com a lista completa.
-- O caminho é comparado como recebido, sem decodificação. `/clientes/`, com barra final, responde 404 (`src/api.js:69-75`).
-- Um id que não seja inteiro positivo responde 404 (`src/api.js:76-77`).
+| Status | Situação |
+|---|---|
+| 400 | Dados, JSON ou parâmetro `email` inválidos |
+| 404 | Cliente ou caminho inexistente |
+| 405 | Método não suportado no caminho; inclui o cabeçalho `Allow` |
+| 409 | E-mail de outro cliente |
+| 413 | Corpo acima de 100 KB |
+| 500 | Falha inesperada, registrada no console |
 
-### Error Responses
+### Situação atual de `/clientes/total`
 
-Todo erro tem o corpo `{ "erro": "<mensagem>" }`.
+Não existe endpoint de contagem. O caminho é atendido como `/clientes/{id}`, com um id que nenhum cliente possui.
 
-| Status | Causa | Origem |
+| Pedido | Resposta hoje |
+|---|---|
+| `GET`, `PUT` ou `DELETE /clientes/total` | 404, `Cliente não encontrado.` |
+| Outros métodos em `/clientes/total` | 405, `Allow: GET, PUT, DELETE` |
+| `GET /clientes/total?x=1` | Igual a `GET /clientes/total` |
+| Qualquer método em `/clientes/total/` | 404, `Caminho não encontrado.` |
+
+## APIs internas
+
+`criarApi(cadastro = criarCadastro())` (`src/api.js`) devolve um servidor `node:http` que ainda não escuta em nenhuma porta.
+
+`criarCadastro()` (`src/clientes.js`) devolve um cadastro vazio e independente:
+
+| Operação | Retorno | `ErroCliente.tipo` possível |
 |---|---|---|
-| 400 | JSON malformado ou dados inválidos | `src/api.js:43`, `src/clientes.js:13-29` |
-| 404 | Caminho desconhecido ou cliente inexistente | `src/api.js:74`, `src/clientes.js:39` |
-| 405 | Método não suportado; inclui o cabeçalho `Allow` | `src/api.js:82-86` |
-| 409 | E-mail já usado por outro cliente | `src/clientes.js:48` |
-| 413 | Corpo acima de 100 KB (102.400 bytes) | `src/api.js:36-38` |
-| 500 | Falha inesperada, registrada em `console.error` | `src/api.js:96-98` |
+| `criar(dados)` | cliente criado | `invalido`, `duplicado` |
+| `listar()` | todos os clientes | nenhum |
+| `buscar(id)` | cliente | `inexistente` |
+| `buscarPorEmail(email)` | lista com um cliente ou vazia | `invalido` |
+| `atualizar(id, dados)` | cliente atualizado | `inexistente`, `invalido`, `duplicado` |
+| `excluir(id)` | nada | `inexistente` |
 
-Em `PUT`, a existência do cliente é verificada antes da leitura do corpo (`src/api.js:58-60`).
+Para contar clientes, a única opção pública hoje é `listar().length`, que copia todos os registros. O `Map` interno conhece seu tamanho, mas não o expõe.
 
-## Internal API
+## APIs externas consumidas
 
-### `src/clientes.js`
-
-| Símbolo | Contrato |
-|---|---|
-| `criarCadastro()` | Devolve um cadastro vazio e independente |
-| `cadastro.criar(dados)` | Devolve o cliente criado; lança `invalido` ou `duplicado` |
-| `cadastro.listar()` | Devolve todos os clientes na ordem de criação |
-| `cadastro.buscar(id)` | Devolve o cliente do id; lança `inexistente` |
-| `cadastro.atualizar(id, dados)` | Devolve o cliente atualizado; lança `inexistente`, `invalido` ou `duplicado` |
-| `cadastro.excluir(id)` | Sem retorno; lança `inexistente` |
-| `ErroCliente` | Erro com `tipo` `invalido`, `inexistente` ou `duplicado` |
-
-### `src/api.js`
-
-| Símbolo | Contrato |
-|---|---|
-| `criarApi(cadastro = criarCadastro())` | Devolve um servidor `node:http` ainda sem escutar em porta |
+Nenhuma.

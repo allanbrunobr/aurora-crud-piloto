@@ -1,58 +1,39 @@
-# Code Quality Assessment
+# Avaliação da qualidade do código
 
-Avaliação feita só por leitura. Nenhum teste foi executado, e não há medida de cobertura.
+Avaliação feita só por leitura. Os testes não foram executados nesta etapa.
 
-## Test Coverage
+## Testes
 
-Há 16 declarações `test(`:
+Há 25 testes com `node:test`: 19 do contrato HTTP, 5 das regras do cadastro e 1 do início do programa. Não há medição de cobertura configurada.
 
-| Arquivo | Testes | Alcance |
+Cobertos: todas as operações de clientes, validação, e-mail repetido, busca por e-mail, caminho desconhecido e método não suportado em `/clientes/{id}`.
+
+Sem teste:
+
+- `/clientes/total`; o caso de id não numérico é testado com `/clientes/abc`, que responde 404.
+- Corpo acima de 100 KB (413) e falha inesperada (500).
+- Método não suportado em `/clientes` (405).
+- `PORT` inválida e porta já em uso.
+
+## Indicadores
+
+| Aspecto | Avaliação | Evidência |
 |---|---|---|
-| `test/api.test.js` | 12 | As cinco operações por HTTP, erros 400, 404, 405 e 409 |
-| `test/clientes.test.js` | 3 | Ids, dados inválidos e e-mail repetido, direto no cadastro |
-| `test/index.test.js` | 1 | Inicialização do processo na porta de `PORT` |
+| Clareza dos nomes | Boa | Nomes descritivos e consistentes em português |
+| Tamanho das funções | Bom | Funções curtas; `criarCadastro` é maior por agrupar as operações |
+| Tratamento de erros | Bom | Conversão central em `responderErro`; falhas inesperadas vão para o console |
+| Duplicação e código morto | Bom | Nada relevante encontrado |
+| Linter e formatador | Ausentes | Nenhuma configuração |
+| CI/CD | Ausente | Nenhum pipeline |
+| Documentação | Regular | Bons comentários no código; README com uma frase, sem endpoints nem instruções de uso |
 
-**Listagem e e-mail:**
+## Dívida técnica e riscos
 
-- Lista vazia e com dois clientes: `test/api.test.js:72-80`.
-- E-mail repetido com outra caixa: `test/api.test.js:153-163` e `test/clientes.test.js:50-64`; este último inclui espaços nas pontas.
-- Formatos de e-mail recusados: `test/clientes.test.js:20-48`.
+| Item | Impacto |
+|---|---|
+| Dados só em memória | Tudo se perde ao encerrar; aceitável enquanto os dados forem fictícios |
+| Sem controle de acesso | Seguro só enquanto a API escutar em `127.0.0.1` |
+| Busca e checagem de e-mail percorrem todos os clientes | Fica mais lento com o crescimento do cadastro |
+| Sem linter nem CI | Problemas dependem de verificação manual |
 
-**Sem teste declarado:**
-
-- Pedido com query string
-- Corpo acima de 100 KB (413)
-- Erro interno (500)
-- Método não suportado em `/clientes`
-- `PORT` inválida e porta em uso
-
-## Quality Ratings
-
-| Critério | Nota | Evidência |
-|---|---|---|
-| Naming clarity | good | Nomes descritivos e no mesmo idioma |
-| Function size | good | Funções curtas; `criarCadastro` tem 55 linhas por reunir as operações do cadastro |
-| Error handling | good | Tratamento central; falhas inesperadas são registradas (`src/api.js:90-100`) |
-| Test presence | good | Cada arquivo de `src/` tem um arquivo de teste |
-| Duplication | good | Nenhuma repetição relevante em `src/` |
-| Dead code | good | Nenhum encontrado |
-
-## Linting and CI/CD
-
-Não há linter, formatador, configuração de cobertura nem pipeline de CI/CD.
-
-## Documentation
-
-O `README.md` tem três linhas e não explica como iniciar, testar ou chamar a API. Não há especificação OpenAPI. Os comentários no código explicam decisões não óbvias.
-
-## Technical Debt
-
-| Ponto | Local | Efeito |
-|---|---|---|
-| Query string descartada sem aviso | `src/api.js:81` | Um parâmetro não suportado é ignorado, e o pedido responde como se ele não existisse |
-| Dados só em memória | `src/clientes.js:31-33` | Tudo se perde ao encerrar o processo |
-| Sem controle de acesso | `src/index.js:3-4` | Restringe o uso à máquina local |
-| Unicidade por percurso completo | `src/clientes.js:44-51` | O custo de criar e atualizar cresce com o número de clientes |
-| Sem verificação automática de estilo ou testes | repositório | A qualidade depende de execução manual |
-
-Não há TODO, FIXME, HACK, supressão de linter ou credencial no código.
+Não foram encontrados marcadores TODO, FIXME ou HACK, nem credenciais no código.

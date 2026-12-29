@@ -1,33 +1,27 @@
-# Business Overview
+# Visão de negócio
 
-## Business Context
+## Domínio e propósito
 
-O projeto é um cadastro de clientes da Aurora Simulada, empresa fictícia. É um piloto e usa exclusivamente dados fictícios (`README.md:1-3`, `package.json:4`).
+O `aurora-crud-piloto` é o cadastro de clientes da Aurora Simulada, um projeto piloto que usa exclusivamente dados fictícios. Ele oferece uma API HTTP local para manter esses clientes.
 
-## Purpose
+## Funcionalidades atuais
 
-Manter uma lista de clientes, cada um com nome e e-mail, por meio de uma API HTTP de uso local.
+- Criar, listar, consultar, atualizar e excluir clientes.
+- Buscar um cliente pelo e-mail completo.
 
-## Key Functionality
+Ainda não existe uma funcionalidade que informe quantos clientes estão cadastrados. O contrato de cada operação está em [api-documentation.md](api-documentation.md).
 
-| Função | O que faz |
-|---|---|
-| Criar | Registra nome e e-mail e atribui um id sequencial |
-| Listar | Devolve todos os clientes |
-| Buscar | Devolve um cliente pelo id |
-| Atualizar | Substitui nome e e-mail e mantém o id |
-| Excluir | Remove o cliente; o id não é reutilizado |
+## Regras de negócio
 
-O contrato de cada operação está em `api-documentation.md`.
+Cada cliente tem `id`, `nome` e `email`.
 
-## Business Rules
+- `nome` é obrigatório e não pode ser vazio; espaços nas pontas são removidos.
+- `email` é obrigatório, deve ter o formato `parte@dominio.algo` e também perde os espaços das pontas.
+- Dois clientes não podem ter o mesmo e-mail, sem diferenciar maiúsculas de minúsculas.
+- O `id` é gerado em sequência a partir de 1, não pode ser escolhido por quem chama e não é reutilizado após uma exclusão. Por isso, o maior `id` não indica a quantidade de clientes.
+- A atualização é completa: exige `nome` e `email`.
+- O cadastro começa vazio a cada início do programa.
 
-- **Nome obrigatório**: texto não vazio; espaços nas pontas são removidos (`src/clientes.js:18-21`).
-- **E-mail obrigatório e com formato válido**: espaços nas pontas são removidos e a caixa original é mantida (`src/clientes.js:23-28`).
-- **E-mail único**: a comparação não diferencia maiúsculas de minúsculas; o cliente pode manter o próprio e-mail ao ser atualizado (`src/clientes.js:44-51`).
-- **Id definido pelo sistema**: um id enviado no pedido é ignorado (`src/clientes.js:56-58`, `:74-76`).
+## Usuários
 
-## Domain Terms
-
-- **Cliente**: registro com `id`, `nome` e `email`.
-- **Cadastro**: conjunto de clientes mantido em memória enquanto o processo está ativo.
+O código não define perfis nem autenticação. Quem tem acesso à máquina onde a API roda pode usar todas as operações.

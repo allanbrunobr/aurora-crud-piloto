@@ -1,29 +1,29 @@
-# Component Inventory
+# Inventário de componentes
 
-## Components
+## Componentes da aplicação
 
-### Inicializador
+### Ponto de entrada
 
-- **Location**: `src/index.js`
-- **Responsibility**: valida a variável `PORT` (padrão 3000), cria a API, coloca-a em escuta em `127.0.0.1` e encerra com código 1 se a porta for inválida ou o servidor falhar ao iniciar.
-- **Depends on**: API HTTP
+- **Arquivo**: `src/index.js`
+- **Responsabilidade**: validar a variável `PORT`, iniciar a API em `127.0.0.1` e encerrar com mensagem clara se não conseguir.
+- **Depende de**: API HTTP
 
 ### API HTTP
 
-- **Location**: `src/api.js`
-- **Responsibility**: roteia por caminho e método, lê e limita o corpo JSON, escreve as respostas e converte erros em status HTTP.
-- **Depends on**: Cadastro de Clientes, `node:http`
+- **Arquivo**: `src/api.js`
+- **Responsabilidade**: escolher a rota, ler o corpo JSON, chamar o cadastro e converter resultados e erros em respostas HTTP.
+- **Depende de**: Cadastro de clientes, `node:http`
 
-### Cadastro de Clientes
+### Cadastro de clientes
 
-- **Location**: `src/clientes.js`
-- **Responsibility**: valida os dados, garante e-mail único, atribui ids e guarda os clientes em memória.
-- **Depends on**: nenhum componente
+- **Arquivo**: `src/clientes.js`
+- **Responsabilidade**: validar dados, gerar ids, impedir e-mails repetidos e guardar os clientes em memória.
+- **Depende de**: nada
 
-### Testes Automatizados
+## Componentes de teste
 
-- **Location**: `test/`
-- **Responsibility**: verificam a API por HTTP, o cadastro por chamada direta e a inicialização do processo.
-- **Depends on**: Inicializador (como processo filho), API HTTP, Cadastro de Clientes
+### Testes automatizados
 
-As assinaturas estão em `api-documentation.md`, e o alcance dos testes em `code-quality-assessment.md`.
+- **Arquivos**: `test/index.test.js`, `test/api.test.js`, `test/clientes.test.js`
+- **Responsabilidade**: verificar o início do programa, o contrato HTTP e as regras do cadastro.
+- **Depende de**: os três componentes da aplicação, `node:test`

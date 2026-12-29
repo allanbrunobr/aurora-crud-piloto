@@ -2,24 +2,24 @@
 
 ## Run Record
 
-- Date: 2026-12-29T12:35:12Z
-- Commit: 4332ff7189402cb3dd2e879bbdb4ca077e7f23bb
+- Date: 2026-12-29T15:35:13Z
+- Commit: 1136ba3526224b921d121e573f14d792d6ac130e
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: busca-cliente-email
-fingerprint: 197e6b73ff01020c29c53d7038051e35e22f41da
+intent: total-clientes
+fingerprint: 795e32bce93d70fe49aed596b354446c69319b27
 analyzed:
   paths:
     - ./
   components:
-    - Inicializador
+    - Ponto de entrada
     - API HTTP
-    - Cadastro de Clientes
-    - Testes Automatizados
+    - Cadastro de clientes
+    - Testes automatizados
 shallow:
   paths: []
 ```

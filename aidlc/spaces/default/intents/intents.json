@@ -14,5 +14,13 @@
     "scope": "poc",
     "status": "complete",
     "request": "bddb8ba3"
+  },
+  {
+    "uuid": "01a2c1f8-871d-7e5a-add9-43fec50525ce",
+    "slug": "total-clientes",
+    "dirName": "261229-total-clientes",
+    "scope": "poc",
+    "status": "complete",
+    "request": "794f29dc"
   }
 ]

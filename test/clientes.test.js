@@ -90,3 +90,22 @@ test('busca por email recusa valor ausente, vazio ou fora do formato', () => {
     assert.throws(() => cadastro.buscarPorEmail(email), { tipo: 'invalido' }, descricao);
   }
 });
+
+test('contar acompanha criação e exclusão e não muda ao atualizar ou recusar dados', () => {
+  const cadastro = criarCadastro();
+  assert.equal(cadastro.contar(), 0);
+
+  cadastro.criar(ANA);
+  assert.equal(cadastro.contar(), 1);
+  cadastro.criar(BRUNO);
+  assert.equal(cadastro.contar(), 2);
+
+  cadastro.atualizar(1, { ...ANA, nome: 'Ana Renomeada' });
+  assert.equal(cadastro.contar(), 2);
+  assert.throws(() => cadastro.criar({ nome: 'Carla Imaginária' }), { tipo: 'invalido' });
+  assert.equal(cadastro.contar(), 2);
+
+  // Resta só o cliente de id 2: o total não pode vir do maior id.
+  cadastro.excluir(1);
+  assert.equal(cadastro.contar(), 1);
+});

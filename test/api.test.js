@@ -246,3 +246,53 @@ test('listar sem o parâmetro email traz todos e ignora outros parâmetros', asy
   await conferirBusca(pedir, '?nome=Ana', [ANA_FICTICIA, BIA_TESTE]);
   await conferirBusca(pedir, '?nome=Ana&email=ninguem@example.com', []);
 });
+
+async function conferirTotal(pedir, esperado, consulta = '') {
+  const resposta = await pedir('GET', `/clientes/total${consulta}`);
+  assert.equal(resposta.status, 200);
+  assert.match(resposta.cabecalhos.get('content-type'), /^application\/json/);
+  assert.equal(resposta.texto, `{"total":${esperado}}`);
+}
+
+test('total com o cadastro vazio responde 200 com zero', async (t) => {
+  const pedir = await iniciarApi(t);
+
+  await conferirTotal(pedir, 0);
+});
+
+test('total acompanha criação, atualização e exclusão de clientes', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+  await conferirTotal(pedir, 2);
+
+  await pedir('POST', '/clientes', BRUNO);
+  await conferirTotal(pedir, 3);
+
+  const atualizacao = await pedir('PUT', '/clientes/3', { ...BRUNO, nome: 'Bruno Alterado' });
+  assert.equal(atualizacao.status, 200);
+  await conferirTotal(pedir, 3);
+
+  // O maior id continua 3: o total não pode vir dele.
+  const exclusao = await pedir('DELETE', '/clientes/1');
+  assert.equal(exclusao.status, 204);
+  await conferirTotal(pedir, 2);
+});
+
+test('total ignora parâmetros, inclusive email', async (t) => {
+  const pedir = await iniciarApi(t);
+  await pedir('POST', '/clientes', ANA);
+  await pedir('POST', '/clientes', BRUNO);
+
+  await conferirTotal(pedir, 2, '?email=ana@example.com');
+});
+
+test('total recusa outros métodos com 405 e não altera os clientes', async (t) => {
+  const pedir = await iniciarApiComClientes(t);
+
+  for (const metodo of ['POST', 'PUT', 'DELETE']) {
+    const resposta = await pedir(metodo, '/clientes/total', metodo === 'DELETE' ? undefined : BRUNO);
+    conferirErro(resposta, 405);
+    assert.equal(resposta.cabecalhos.get('allow'), 'GET', metodo);
+  }
+
+  await conferirLista(pedir, [ANA_FICTICIA, BIA_TESTE]);
+});

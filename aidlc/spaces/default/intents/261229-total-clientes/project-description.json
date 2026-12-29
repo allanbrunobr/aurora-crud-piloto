@@ -1,0 +1,1 @@
+"Nova intent: contar clientes cadastrados. Adicionar GET /clientes/total que devolve {\"total\": N} com a quantidade de clientes fictícios cadastrados. Escopo pequeno."

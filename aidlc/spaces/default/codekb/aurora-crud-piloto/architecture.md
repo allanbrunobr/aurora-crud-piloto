@@ -1,47 +1,47 @@
-# Architecture
+# Arquitetura
 
 ## Architecture Analysis
 
 ### System Overview
 
-Um único processo Node.js oferece uma API HTTP com JSON e guarda os clientes em memória. Não há banco de dados nem chamadas a outros serviços.
+Um único processo Node.js recebe pedidos HTTP em `127.0.0.1`, aplica as regras do cadastro e guarda os clientes em memória. Não há banco de dados nem serviço externo.
 
 ### Architectural Style
 
-Monolithic, em duas camadas mais o ponto de entrada: transporte HTTP (`src/api.js`) e regras com armazenamento (`src/clientes.js`). As dependências seguem um só sentido.
+Monólito pequeno em camadas. As dependências seguem uma só direção: `src/index.js` usa `src/api.js`, que usa `src/clientes.js`. O módulo de clientes não conhece HTTP.
 
 ### Component Relationships
 
 ```mermaid
 flowchart LR
-    Consumidor["Consumidor HTTP local"] -->|"HTTP e JSON"| Api["API HTTP (src/api.js)"]
-    Inicio["Inicializador (src/index.js)"] -->|"criarApi"| Api
-    Api -->|"operações do cadastro"| Cadastro["Cadastro de Clientes (src/clientes.js)"]
-    Cadastro --> Memoria[("Map em memória")]
+    Consumidor["Consumidor HTTP local"] -->|"HTTP e JSON"| Api["API HTTP<br/>src/api.js"]
+    Entrada["Ponto de entrada<br/>src/index.js"] -->|"cria e inicia"| Api
+    Api -->|"chama operações"| Cadastro["Cadastro de clientes<br/>src/clientes.js"]
+    Cadastro -->|"lê e grava"| Memoria[("Map em memória")]
 ```
 
-Em texto: o Inicializador cria a API HTTP e a coloca em escuta. O consumidor chama a API HTTP, que usa o Cadastro de Clientes. O cadastro guarda os dados em um `Map`.
+Alternativa em texto: o ponto de entrada cria e inicia a API HTTP. O consumidor local envia pedidos à API, que chama as operações do cadastro. O cadastro lê e grava em um `Map` em memória.
 
 ### Data Flow
 
-1. `atender` separa o caminho da query string, descarta a query e escolhe as rotas (`src/api.js:80-88`).
-2. Em `POST` e `PUT`, `lerJson` lê o corpo com limite de 100 KB (`src/api.js:26-45`).
-3. O cadastro valida, aplica a unicidade de e-mail e devolve cópias dos registros (`src/clientes.js:53-85`).
-4. `responder` escreve o JSON; `responderErro` converte erros em status HTTP (`src/api.js:17-24`, `:90-100`).
+1. `atender` separa o caminho da query string e pede as rotas a `encontrarRotas`.
+2. A rota do método é executada; `POST` e `PUT` leem o corpo JSON, com limite de 100 KB.
+3. O cadastro valida, consulta ou altera o `Map` e devolve cópias dos dados.
+4. A API responde em JSON. Erros passam por `responderErro`, que define o status HTTP.
 
 ### Key Design Decisions
 
-| Decisão | Implicação |
+| Decisão observada | Consequência |
 |---|---|
-| Só módulos nativos do Node.js | Sem dependências para atualizar; roteamento e leitura do corpo são escritos à mão |
-| Cadastro recebido como parâmetro de `criarApi` (`src/api.js:103`) | Cada servidor pode ter um cadastro próprio, o que isola os testes |
-| Erros de domínio com `tipo`, traduzidos na camada HTTP (`src/api.js:6`) | O cadastro não conhece HTTP; um tipo novo exige entrada em `STATUS_POR_TIPO` |
-| Operações devolvem cópias (`src/clientes.js:53`) | Quem chama não altera o cadastro por fora |
-| Escuta apenas em `127.0.0.1` (`src/index.js:3-4`) | Compensa a ausência de controle de acesso |
+| `node:http` sem framework | Nenhuma dependência; rotas e erros são tratados no próprio código |
+| Dados em um `Map` privado | Simples e isolado por instância; tudo se perde ao encerrar |
+| `criarApi` recebe o cadastro como parâmetro opcional | Permite fornecer outro cadastro |
+| Erros de domínio (`ErroCliente`) separados dos de HTTP (`ErroHttp`) | O domínio não depende de status HTTP |
+| Escuta fixa em `127.0.0.1` | Compensa a falta de controle de acesso; expor a API em rede exigiria rever isso |
 
 ### Improvement Opportunities
 
-Os pontos fracos e sua localização estão em `code-quality-assessment.md`, seção Technical Debt. Os de arquitetura são a ausência de persistência e o descarte da query string.
+O ponto ligado à intenção é a resolução de caminhos: `encontrarRotas` (`src/api.js:83-92`) trata qualquer segmento único após `/clientes/` como id, inclusive `total`. Um caminho fixo precisa ser reconhecido antes desse padrão. As demais pendências estão em [code-quality-assessment.md](code-quality-assessment.md).
 
 ## Interaction Diagrams
 
@@ -51,63 +51,33 @@ Os pontos fracos e sua localização estão em `code-quality-assessment.md`, se�
 sequenceDiagram
     participant C as Consumidor
     participant A as API HTTP
-    participant D as Cadastro de Clientes
+    participant D as Cadastro de clientes
     C->>A: POST /clientes com nome e email
-    A->>A: lê e interpreta o corpo JSON
+    A->>A: Lê o corpo JSON
     A->>D: criar(dados)
-    D->>D: valida dados e verifica email livre
-    alt dados aceitos
-        D-->>A: cópia do cliente com id
+    alt Dados válidos e email livre
+        D-->>A: Cópia do cliente com id
         A-->>C: 201 com o cliente
-    else dados inválidos
+    else Dados inválidos
         D-->>A: ErroCliente invalido
-        A-->>C: 400 com erro
-    else email repetido
+        A-->>C: 400 com a mensagem de erro
+    else Email repetido
         D-->>A: ErroCliente duplicado
-        A-->>C: 409 com erro
+        A-->>C: 409 com a mensagem de erro
     end
 ```
 
-Em texto: a API lê o JSON e chama `criar`. O cadastro valida os dados e a unicidade do e-mail. O resultado é 201 com o cliente, 400 para dados inválidos ou 409 para e-mail repetido.
+Alternativa em texto: a API lê o JSON e chama `criar`. Com dados válidos e e-mail livre, responde 201 com o cliente. Dados inválidos resultam em 400 e e-mail repetido, em 409.
 
-### Listar clientes
-
-```mermaid
-sequenceDiagram
-    participant C as Consumidor
-    participant A as API HTTP
-    participant D as Cadastro de Clientes
-    C->>A: GET /clientes
-    A->>A: descarta a query string, se houver
-    A->>D: listar()
-    D-->>A: cópias de todos os clientes
-    A-->>C: 200 com a lista
-```
-
-Em texto: a API descarta qualquer query string, chama `listar` e responde 200 com todos os clientes.
-
-### Atualizar cliente
+### Pedido a `/clientes/total` hoje
 
 ```mermaid
-sequenceDiagram
-    participant C as Consumidor
-    participant A as API HTTP
-    participant D as Cadastro de Clientes
-    C->>A: PUT /clientes/id com nome e email
-    A->>D: buscar(id)
-    alt cliente inexistente
-        D-->>A: ErroCliente inexistente
-        A-->>C: 404 com erro
-    else cliente existe
-        A->>A: lê e interpreta o corpo JSON
-        A->>D: atualizar(id, dados)
-        D-->>A: cópia atualizada ou ErroCliente
-        A-->>C: 200, 400 ou 409
-    end
+flowchart TD
+    Pedido["Pedido a /clientes/total"] --> Padrao["Tratado como /clientes/id"]
+    Padrao --> Id["total não é inteiro positivo<br/>id vira NaN"]
+    Id --> Metodo{"Método é GET, PUT ou DELETE?"}
+    Metodo -->|"Sim"| NaoEncontrado["404 Cliente não encontrado"]
+    Metodo -->|"Não"| NaoSuportado["405 com Allow: GET, PUT, DELETE"]
 ```
 
-Em texto: a API confere primeiro se o cliente existe, por isso o 404 vem antes de qualquer erro no corpo. Depois lê o JSON e chama `atualizar`, com resposta 200, 400 ou 409.
-
-### Buscar e excluir por id
-
-Seguem o mesmo caminho, sem corpo no pedido: a API chama `buscar` ou `excluir` e responde 200 ou 204; se o cliente não existe, 404.
+Alternativa em texto: `total` é tratado como um id inválido. `GET`, `PUT` e `DELETE` respondem 404, "Cliente não encontrado."; os outros métodos respondem 405.
