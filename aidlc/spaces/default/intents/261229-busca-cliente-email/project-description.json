@@ -1,0 +1,1 @@
+"Nova intenção: adicionar busca de clientes por e-mail ao CRUD da Aurora Simulada, com GET /clientes?email= e correspondência exata sem diferenciar maiúsculas. Apenas dados fictícios. Responda em português e trabalhe só nesta pasta. Faça somente a primeira etapa e pare aguardando minha aprovação."
