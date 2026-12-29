@@ -2,22 +2,23 @@
 
 ## Run Record
 
-- Date: 2026-12-29T18:41:34Z
-- Commit: 585e3d8cc62abc69739f79dd80b5ad404e236779
+- Date: 2026-12-29T20:01:47Z
+- Commit: c9bf652d1f7c852505cd0d14bea528c01177e5d0
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: contagem-por-dominio
-fingerprint: a9cd6bd7796b91f2e9a1e86d346088b8941231ca
+intent: nomes-clientes
+fingerprint: fea36f642e343341462e4312d64184f9cfb9005d
 analyzed:
   paths:
     - src/api.js
     - src/clientes.js
     - test/api.test.js
     - test/clientes.test.js
+    - README.md
   components:
     - API HTTP
     - Cadastro de clientes
@@ -27,5 +28,4 @@ shallow:
     - src/index.js
     - test/index.test.js
     - package.json
-    - README.md
 ```

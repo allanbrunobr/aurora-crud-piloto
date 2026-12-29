@@ -26,22 +26,31 @@ aurora-crud-piloto/
 - Cada grupo de rotas é um objeto que associa o método HTTP à função que o atende. O cabeçalho `Allow` das respostas 405 é montado a partir das chaves desse objeto.
 - O cadastro devolve cópias, para que o chamador não altere os dados guardados.
 - Falhas são lançadas como exceção e convertidas em resposta em um só lugar, `responderErro`.
-- Nos testes HTTP, cada teste sobe sua própria API vazia em uma porta livre (`iniciarApi`) e usa verificações comuns, como `conferirErro` e `conferirLista`. As consultas de total e de existência comparam o texto exato do corpo (`conferirTotal`, `conferirExistencia`).
+- Nos testes HTTP, cada teste sobe sua própria API vazia em uma porta livre (`iniciarApi`) e usa verificações comuns, como `conferirErro` e `conferirLista`. As consultas de total e de existência comparam o texto exato do corpo (`conferirTotal`, `conferirExistencia`); a de contagem por domínio compara objetos, porque a ordem dos domínios não é garantida (`conferirContagemPorDominio`).
 
 ## Pontos ligados à intenção
 
 | Local | Papel hoje |
 |---|---|
+| `src/api.js:52-59`, `listarOuBuscar` | Lista todos os clientes ou busca pelo e-mail |
+| `src/api.js:61-66`, `rotasDaColecao` | Métodos de `/clientes` |
 | `src/api.js:68-72`, `rotasDoTotal` | Métodos de `/clientes/total`; atende só `GET` |
-| `src/api.js:74-78`, `rotasDaExistencia` | Métodos de `/clientes/{id}/existe`; atende só `GET` |
-| `src/api.js:80-93`, `rotasDoCliente` | Métodos de `/clientes/{id}` |
-| `src/api.js:95-107`, `encontrarRotas` | Escolhe o grupo de rotas pelo caminho e converte o id |
-| `src/clientes.js:1-2`, `FORMATO_EMAIL` | Formato aceito para o e-mail |
-| `src/clientes.js:13-19`, `validarEmail` | Remove os espaços das pontas e confere o formato; mantém a caixa |
+| `src/api.js:74-78`, `rotasDaContagemPorDominio` | Métodos de `/clientes/contagem-por-dominio`; atende só `GET` |
+| `src/api.js:80-84`, `rotasDaExistencia` | Métodos de `/clientes/{id}/existe`; atende só `GET` |
+| `src/api.js:86-99`, `rotasDoCliente` | Métodos de `/clientes/{id}` |
+| `src/api.js:101-114`, `encontrarRotas` | Compara os caminhos fixos, depois o padrão por id, e converte o id |
+| `src/clientes.js:26-29`, em `validarDados` | Exige `nome` como texto não vazio e remove os espaços das pontas |
 | `src/clientes.js:41` | `Map` privado, com o `id` como chave |
-| `src/clientes.js:53-59`, `encontrarPorEmail` | Compara e-mails completos sem diferenciar maiúsculas |
+| `src/clientes.js:61-66`, `exigirEmailLivre` | Única checagem de repetição; não considera o `nome` |
+| `src/clientes.js:79-81`, `listar` | Cópias completas dos clientes, em ordem de criação |
 | `src/clientes.js:83-85`, `contar` | Total geral de clientes |
+| `src/clientes.js:88-95`, `contarPorDominio` | Quantidade de clientes por domínio, em minúsculas |
+| `src/clientes.js:115-122`, `atualizar` | Regrava o cliente na mesma chave, o que mantém a posição na listagem |
+| `test/api.test.js:46-50`, `conferirLista` | Confere a listagem completa, inclusive a ordem |
+| `test/api.test.js:72-80` | Teste HTTP da listagem vazia e com dois clientes |
 | `test/api.test.js:250-298` | Testes HTTP do total |
+| `test/api.test.js:343-389` | Testes HTTP da contagem por domínio |
 | `test/clientes.test.js:94-111` | Teste de `contar` |
+| `test/clientes.test.js:127-162` | Testes de `contarPorDominio` |
 
-Nenhuma função separa o domínio do e-mail nem agrupa clientes.
+Nenhuma função devolve só os nomes dos clientes.

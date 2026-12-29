@@ -34,13 +34,13 @@ Alternativa em texto: o ponto de entrada cria e inicia a API HTTP. O consumidor 
 | Decisão observada | Consequência |
 |---|---|
 | `node:http` sem framework | Nenhuma dependência; rotas e erros são tratados no próprio código |
-| Caminhos fixos reconhecidos antes do padrão por id | `/clientes/total` não é confundido com um id |
+| Caminhos fixos reconhecidos antes do padrão por id | `/clientes/total` e `/clientes/contagem-por-dominio` não são confundidos com um id |
 | Um só padrão reconhece `/clientes/{id}` e `/clientes/{id}/existe` | Qualquer outro texto no lugar do id é tratado como id inválido, não como caminho desconhecido |
-| Dados em um `Map` privado | Simples e isolado por instância; tudo se perde ao encerrar |
+| Dados em um `Map` privado | Simples e isolado por instância; mantém a ordem de criação na listagem; tudo se perde ao encerrar |
 | `criarApi` recebe o cadastro como parâmetro opcional | Permite fornecer outro cadastro |
 | Erros de domínio (`ErroCliente`) separados dos de HTTP (`ErroHttp`) | O domínio não depende de status HTTP |
 | Cliente inexistente sinalizado por exceção | `buscar`, `atualizar` e `excluir` compartilham a mesma checagem, `obter`; `existe` consulta o `Map` direto e não lança erro |
-| Contagem calculada no cadastro, a partir do `Map` | A API só monta a resposta de `/clientes/total` |
+| Contagens calculadas no cadastro, a partir do `Map` | A API só monta a resposta de `/clientes/total` e repassa a de `/clientes/contagem-por-dominio` |
 | Escuta fixa em `127.0.0.1` | Compensa a falta de controle de acesso; expor a API em rede exigiria rever isso |
 
 ### Improvement Opportunities
@@ -72,6 +72,21 @@ sequenceDiagram
 ```
 
 Alternativa em texto: a API lê o JSON e chama `criar`. Com dados válidos e e-mail livre, responde 201 com o cliente. Dados inválidos resultam em 400 e e-mail repetido, em 409.
+
+### Listar clientes
+
+```mermaid
+sequenceDiagram
+    participant C as Consumidor
+    participant A as API HTTP
+    participant D as Cadastro de clientes
+    C->>A: GET /clientes sem o parâmetro email
+    A->>D: listar()
+    D-->>A: Cópias completas, em ordem de criação
+    A-->>C: 200 com a lista, vazia se não houver clientes
+```
+
+Alternativa em texto: sem o parâmetro `email`, a API chama `listar` e responde 200 com todos os clientes, com `id`, `nome` e `email`, em ordem de criação. Se não houver clientes, a lista vem vazia.
 
 ### Consultar cliente pelo id
 
@@ -108,4 +123,4 @@ sequenceDiagram
     A-->>C: 200 com o total
 ```
 
-Alternativa em texto: a API reconhece `/clientes/total` antes de testar o padrão por id, chama `contar` e responde 200 com a quantidade de clientes.
+Alternativa em texto: a API reconhece `/clientes/total` antes de testar o padrão por id, chama `contar` e responde 200 com a quantidade de clientes. `/clientes/contagem-por-dominio` segue o mesmo fluxo, com `contarPorDominio`.

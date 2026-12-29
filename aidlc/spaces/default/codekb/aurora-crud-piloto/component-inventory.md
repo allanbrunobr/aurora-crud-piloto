@@ -17,7 +17,7 @@
 ### Cadastro de clientes
 
 - **Arquivo**: `src/clientes.js`
-- **Responsabilidade**: validar dados, gerar ids, impedir e-mails repetidos, contar os clientes, informar se um id existe e guardar os clientes em memória.
+- **Responsabilidade**: validar dados, gerar ids, impedir e-mails repetidos, contar os clientes no total e por domínio de e-mail, informar se um id existe e guardar os clientes em memória.
 - **Depende de**: nada
 
 ## Componentes de teste
