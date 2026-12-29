@@ -26,7 +26,7 @@ Alternativa em texto: o ponto de entrada cria e inicia a API HTTP. O consumidor 
 
 1. `atender` separa o caminho da query string e pede as rotas a `encontrarRotas`.
 2. A rota do método é executada; `POST` e `PUT` leem o corpo JSON, com limite de 100 KB.
-3. O cadastro valida, consulta ou altera o `Map` e devolve cópias dos dados.
+3. O cadastro valida, consulta ou altera o `Map`. Os clientes devolvidos são cópias.
 4. A API responde em JSON. Erros passam por `responderErro`, que define o status HTTP.
 
 ### Key Design Decisions
@@ -34,14 +34,16 @@ Alternativa em texto: o ponto de entrada cria e inicia a API HTTP. O consumidor 
 | Decisão observada | Consequência |
 |---|---|
 | `node:http` sem framework | Nenhuma dependência; rotas e erros são tratados no próprio código |
+| Caminhos fixos reconhecidos antes do padrão por id | `/clientes/total` não é confundido com um id |
 | Dados em um `Map` privado | Simples e isolado por instância; tudo se perde ao encerrar |
 | `criarApi` recebe o cadastro como parâmetro opcional | Permite fornecer outro cadastro |
 | Erros de domínio (`ErroCliente`) separados dos de HTTP (`ErroHttp`) | O domínio não depende de status HTTP |
+| Cliente inexistente sinalizado por exceção | `buscar`, `atualizar` e `excluir` compartilham a mesma checagem, `obter` |
 | Escuta fixa em `127.0.0.1` | Compensa a falta de controle de acesso; expor a API em rede exigiria rever isso |
 
 ### Improvement Opportunities
 
-O ponto ligado à intenção é a resolução de caminhos: `encontrarRotas` (`src/api.js:83-92`) trata qualquer segmento único após `/clientes/` como id, inclusive `total`. Um caminho fixo precisa ser reconhecido antes desse padrão. As demais pendências estão em [code-quality-assessment.md](code-quality-assessment.md).
+As pendências encontradas estão em [code-quality-assessment.md](code-quality-assessment.md). O que o código faz hoje na área desta intenção está em [api-documentation.md](api-documentation.md).
 
 ## Interaction Diagrams
 
@@ -69,15 +71,23 @@ sequenceDiagram
 
 Alternativa em texto: a API lê o JSON e chama `criar`. Com dados válidos e e-mail livre, responde 201 com o cliente. Dados inválidos resultam em 400 e e-mail repetido, em 409.
 
-### Pedido a `/clientes/total` hoje
+### Consultar cliente pelo id
 
 ```mermaid
-flowchart TD
-    Pedido["Pedido a /clientes/total"] --> Padrao["Tratado como /clientes/id"]
-    Padrao --> Id["total não é inteiro positivo<br/>id vira NaN"]
-    Id --> Metodo{"Método é GET, PUT ou DELETE?"}
-    Metodo -->|"Sim"| NaoEncontrado["404 Cliente não encontrado"]
-    Metodo -->|"Não"| NaoSuportado["405 com Allow: GET, PUT, DELETE"]
+sequenceDiagram
+    participant C as Consumidor
+    participant A as API HTTP
+    participant D as Cadastro de clientes
+    C->>A: GET /clientes/id
+    A->>A: Converte o id em número ou NaN
+    A->>D: buscar(id)
+    alt Cliente existe
+        D-->>A: Cópia do cliente
+        A-->>C: 200 com o cliente
+    else Cliente não existe ou id inválido
+        D-->>A: ErroCliente inexistente
+        A-->>C: 404 Cliente não encontrado
+    end
 ```
 
-Alternativa em texto: `total` é tratado como um id inválido. `GET`, `PUT` e `DELETE` respondem 404, "Cliente não encontrado."; os outros métodos respondem 405.
+Alternativa em texto: a API converte o id do caminho em número, ou em `NaN` quando ele não é um inteiro positivo, e chama `buscar`. Se o cliente existe, responde 200 com os dados. Se não existe ou o id é inválido, o cadastro lança `ErroCliente` do tipo `inexistente` e a API responde 404.

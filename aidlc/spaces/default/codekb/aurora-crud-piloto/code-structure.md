@@ -26,13 +26,16 @@ aurora-crud-piloto/
 - Cada grupo de rotas é um objeto que associa o método HTTP à função que o atende. O cabeçalho `Allow` das respostas 405 é montado a partir das chaves desse objeto.
 - O cadastro devolve cópias, para que o chamador não altere os dados guardados.
 - Falhas são lançadas como exceção e convertidas em resposta em um só lugar, `responderErro`.
+- Nos testes HTTP, cada teste sobe sua própria API vazia em uma porta livre (`iniciarApi`) e usa verificações comuns, como `conferirErro` e `conferirLista`.
 
 ## Pontos ligados à intenção
 
 | Local | Papel hoje |
 |---|---|
-| `src/api.js:61-66`, `rotasDaColecao` | Métodos de `/clientes` |
-| `src/api.js:68-81`, `rotasDoCliente` | Métodos de `/clientes/{id}` |
-| `src/api.js:83-92`, `encontrarRotas` | Escolhe o grupo de rotas pelo caminho |
-| `src/clientes.js:41` | `Map` privado; seu tamanho é a quantidade de clientes |
-| `src/clientes.js:69-110` | Operações públicas do cadastro; nenhuma faz contagem |
+| `src/api.js:68-72`, `rotasDoTotal` | Métodos de `/clientes/total`; atende só `GET` |
+| `src/api.js:74-87`, `rotasDoCliente` | Métodos de `/clientes/{id}` |
+| `src/api.js:89-100`, `encontrarRotas` | Escolhe o grupo de rotas pelo caminho e converte o id |
+| `src/clientes.js:41` | `Map` privado, com o `id` como chave |
+| `src/clientes.js:44-50`, `obter` | Função interna que lança o erro `inexistente` |
+| `src/clientes.js:87-89`, `buscar` | Consulta pública por id |
+| `test/api.test.js:82-99` | Testes da consulta por id: existente, inexistente e não numérico |

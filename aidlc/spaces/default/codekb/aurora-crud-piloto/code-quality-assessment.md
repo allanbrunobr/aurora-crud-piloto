@@ -4,13 +4,14 @@ Avaliação feita só por leitura. Os testes não foram executados nesta etapa.
 
 ## Testes
 
-Há 25 testes com `node:test`: 19 do contrato HTTP, 5 das regras do cadastro e 1 do início do programa. Não há medição de cobertura configurada.
+Há 30 testes com `node:test`: 23 do contrato HTTP, 6 das regras do cadastro e 1 do início do programa. Não há medição de cobertura configurada.
 
-Cobertos: todas as operações de clientes, validação, e-mail repetido, busca por e-mail, caminho desconhecido e método não suportado em `/clientes/{id}`.
+Cobertos: todas as operações de clientes, validação, e-mail repetido, busca por e-mail, total de clientes, caminho desconhecido e método não suportado em `/clientes/{id}` e `/clientes/total`. Na consulta por id, há testes para cliente existente, inexistente (`999`), excluído e id não numérico (`abc`).
 
 Sem teste:
 
-- `/clientes/total`; o caso de id não numérico é testado com `/clientes/abc`, que responde 404.
+- Caminho com mais de um segmento após `/clientes/`, como `/clientes/1/existe`.
+- Ids numéricos inválidos, como `0`, `-1`, `1.5` e `01`.
 - Corpo acima de 100 KB (413) e falha inesperada (500).
 - Método não suportado em `/clientes` (405).
 - `PORT` inválida e porta já em uso.
@@ -33,7 +34,7 @@ Sem teste:
 |---|---|
 | Dados só em memória | Tudo se perde ao encerrar; aceitável enquanto os dados forem fictícios |
 | Sem controle de acesso | Seguro só enquanto a API escutar em `127.0.0.1` |
-| Busca e checagem de e-mail percorrem todos os clientes | Fica mais lento com o crescimento do cadastro |
+| Busca e checagem de e-mail percorrem todos os clientes | Fica mais lento com o crescimento do cadastro; a consulta por id não tem esse custo |
 | Sem linter nem CI | Problemas dependem de verificação manual |
 
 Não foram encontrados marcadores TODO, FIXME ou HACK, nem credenciais no código.

@@ -11,13 +11,13 @@
 ### API HTTP
 
 - **Arquivo**: `src/api.js`
-- **Responsabilidade**: escolher a rota, ler o corpo JSON, chamar o cadastro e converter resultados e erros em respostas HTTP.
+- **Responsabilidade**: escolher a rota, converter o id do caminho, ler o corpo JSON, chamar o cadastro e converter resultados e erros em respostas HTTP.
 - **Depende de**: Cadastro de clientes, `node:http`
 
 ### Cadastro de clientes
 
 - **Arquivo**: `src/clientes.js`
-- **Responsabilidade**: validar dados, gerar ids, impedir e-mails repetidos e guardar os clientes em memória.
+- **Responsabilidade**: validar dados, gerar ids, impedir e-mails repetidos, contar os clientes e guardá-los em memória.
 - **Depende de**: nada
 
 ## Componentes de teste

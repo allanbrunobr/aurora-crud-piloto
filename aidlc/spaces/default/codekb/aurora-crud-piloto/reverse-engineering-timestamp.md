@@ -2,24 +2,30 @@
 
 ## Run Record
 
-- Date: 2026-12-29T15:35:13Z
-- Commit: 1136ba3526224b921d121e573f14d792d6ac130e
+- Date: 2026-12-29T16:28:30Z
+- Commit: 61729c0e2047d4175981ba5f6d38eb2c274bbf2c
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
-kind: full
-intent: total-clientes
-fingerprint: 795e32bce93d70fe49aed596b354446c69319b27
+kind: partial
+intent: cliente-existe
+fingerprint: b297319988fa1e7a0a6a42327a57a4ed3b4ae1c5
 analyzed:
   paths:
-    - ./
+    - src/api.js
+    - src/clientes.js
+    - test/api.test.js
+    - test/clientes.test.js
   components:
-    - Ponto de entrada
     - API HTTP
     - Cadastro de clientes
-    - Testes automatizados
 shallow:
-  paths: []
+  paths:
+    - ./
+    - src/index.js
+    - test/index.test.js
+    - package.json
+    - README.md
 ```
