@@ -32,7 +32,7 @@ Comando, na raiz do projeto: `node --test test/clientes.test.js test/api.test.js
 ### Não executados nesta etapa
 
 - **`npm test` (suíte completa).** Uma regra desta máquina bloqueia suítes de teste aqui e manda rodá-las no M1 Docker.
-- **`test/index.test.js`.** Só é executado pela suíte completa. O arquivo e o código que ele testa, `src/index.js`, não mudaram.
+- **`test/index.test.js`.** Só é executado pela suíte completa. O arquivo de teste não mudou, mas ele inicia `src/index.js`, que usa `criarApi` de `src/api.js`, alterado neste trabalho. Por isso esse teste também passa por código alterado. Ele foi incluído na execução completa em Build and Test, com 41 de 41 testes aprovados.
 
 Por isso, NFR1 e NFR2 ainda dependem da execução completa, prevista para Build and Test.
 
